@@ -492,4 +492,7 @@ with st.form("ask_question_form", clear_on_submit=False):
 if clear_clicked:
     st.session_state.messages = []
     st.session_state.question_input = ""
-    st.rerun(
+    st.rerun()
+for msg in st.session_state.messages:
+    with st.chat_message(msg["role"], avatar=msg.get("avatar")):
+        st.markdown(msg["content"])
