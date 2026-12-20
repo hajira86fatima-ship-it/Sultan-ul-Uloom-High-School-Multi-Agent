@@ -34,17 +34,32 @@ st.markdown(
             color: #16261f !important;
             background-color: #ffffff !important;
         }
-        [data-testid="stSidebar"] [data-testid="stAlert"],
-        [data-testid="stSidebar"] [data-testid="stAlert"] * {
-            color: #0f291e !important;
-            font-weight: 600 !important;
-        }
         [data-testid="stSidebar"] div[data-baseweb="select"] > div {
             background-color: #ffffff !important;
             color: #16261f !important;
         }
         [data-testid="stSidebar"] div[data-baseweb="select"] span {
             color: #16261f !important;
+        }
+        .staff-badge-locked {
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid #d4af6a;
+            color: #f8f5ee;
+            border-radius: 10px;
+            padding: 8px 12px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin: 6px 0 12px 0;
+        }
+        .staff-badge-unlocked {
+            background: #1f7a5c;
+            border: 1px solid #f0d496;
+            color: #ffffff;
+            border-radius: 10px;
+            padding: 8px 12px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin: 6px 0 12px 0;
         }
         .school-hero {
             background: linear-gradient(120deg, #ffffff 0%, #fdfaf3 65%, #eef6f1 100%);
@@ -79,19 +94,24 @@ st.markdown(
             box-shadow: 0 4px 14px rgba(19, 59, 46, 0.05);
             margin-bottom: 10px;
         }
-        div.stButton > button {
+        div.stButton > button,
+        div[data-testid="stFormSubmitButton"] > button {
             background: #ffffff;
             color: #123c2e;
             border: 1px solid #c9ab6b;
             border-radius: 12px;
-            font-weight: 500;
+            font-weight: 600;
+            min-height: 44px;
+            opacity: 1 !important;
+            visibility: visible !important;
             transition: all 0.2s ease;
         }
-        div.stButton > button:hover {
+        div.stButton > button:hover,
+        div[data-testid="stFormSubmitButton"] > button:hover {
             background: #edf5f0;
             border-color: #155e47;
         }
-        button[kind="primary"] {
+        div[data-testid="stFormSubmitButton"] > button[kind="primary"] {
             background: linear-gradient(90deg, #155e47 0%, #1f7a5c 100%) !important;
             color: #fffdf7 !important;
             border: 1px solid #d4af6a !important;
@@ -441,7 +461,7 @@ if "messages" not in st.session_state:
 if "question_input" not in st.session_state:
     st.session_state.question_input = ""
 
-# --- Sidebar (NO Uploader, Live Dropdown Avatar) ---
+# --- Sidebar (NO Uploader, High-Contrast Badge, Live Dropdown Avatar) ---
 with st.sidebar:
     st.markdown("### 🏫 School AI Controls")
     st.caption(f"PDF Sections: **{KB['count']}** | Chunks: **{len(KB['chunks'])}**")
@@ -449,9 +469,9 @@ with st.sidebar:
     pin_input = st.text_input("Principal / Staff PIN", type="password", placeholder="Enter PIN")
     staff_unlocked = bool(pin_input and pin_input == STAFF_PIN)
     if staff_unlocked:
-        st.success("🔓 Staff Mode: Unlocked")
+        st.markdown('<div class="staff-badge-unlocked">🔓 Staff Mode: Unlocked</div>', unsafe_allow_html=True)
     else:
-        st.info("🔒 Staff Mode: Locked")
+        st.markdown('<div class="staff-badge-locked">🔒 Staff Mode: Locked</div>', unsafe_allow_html=True)
 
     routing_mode = st.radio("Routing Mode", ["Auto (Main Agent)", "Force Agent"], index=0)
     selected_agent = st.selectbox("Specialist Agent", SPECIALIST_AGENTS, index=0)
@@ -473,22 +493,4 @@ with col_title:
 st.markdown("</div>", unsafe_allow_html=True)
 
 # --- Fee Structure & PDF Coverage Panel ---
-with st.expander("💳 Fee Structure (2026-2027) & Loaded Files", expanded=False):
-    st.dataframe(FEE_STRUCTURE_ROWS, use_container_width=True, hide_index=True)
-    if KB["sources"]:
-        st.caption("Loaded Files: " + ", ".join(KB["sources"]))
-    if REPO_IMAGES:
-        st.caption("Detected Image Keys: " + ", ".join(k for k, _ in REPO_IMAGES))
-    st.caption(f"Escalation: {ESCALATION_PHONE} | {ESCALATION_EMAIL}")
-
-# --- Quick Question Chips ---
-st.markdown("**Quick Topics:**")
-chip_cols = st.columns(2)
-for idx, sample_q in enumerate(QUICK_QUESTIONS):
-    with chip_cols[idx % 2]:
-        if st.button(sample_q, key=f"quick_q_{idx}", use_container_width=True):
-            st.session_state.question_input = sample_q
-            submit_question(sample_q, routing_mode, selected_agent, staff_unlocked)
-            st.rerun()
-
-# --- Ask Question
+with st.expander("💳 Fee S
