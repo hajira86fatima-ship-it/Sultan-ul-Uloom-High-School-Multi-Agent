@@ -24,12 +24,27 @@ st.markdown(
             background: linear-gradient(180deg, #133b2e 0%, #0d281f 100%);
             border-right: 2px solid #d4af6a;
         }
-        [data-testid="stSidebar"] * {
+        [data-testid="stSidebar"] label,
+        [data-testid="stSidebar"] p,
+        [data-testid="stSidebar"] .stMarkdown,
+        [data-testid="stSidebar"] [data-testid="stCaptionContainer"] {
             color: #f8f5ee !important;
         }
         [data-testid="stSidebar"] input {
             color: #16261f !important;
             background-color: #ffffff !important;
+        }
+        [data-testid="stSidebar"] [data-testid="stAlert"],
+        [data-testid="stSidebar"] [data-testid="stAlert"] * {
+            color: #0f291e !important;
+            font-weight: 600 !important;
+        }
+        [data-testid="stSidebar"] div[data-baseweb="select"] > div {
+            background-color: #ffffff !important;
+            color: #16261f !important;
+        }
+        [data-testid="stSidebar"] div[data-baseweb="select"] span {
+            color: #16261f !important;
         }
         .school-hero {
             background: linear-gradient(120deg, #ffffff 0%, #fdfaf3 65%, #eef6f1 100%);
@@ -434,9 +449,9 @@ with st.sidebar:
     pin_input = st.text_input("Principal / Staff PIN", type="password", placeholder="Enter PIN")
     staff_unlocked = bool(pin_input and pin_input == STAFF_PIN)
     if staff_unlocked:
-        st.success("Staff Mode: Unlocked")
+        st.success("🔓 Staff Mode: Unlocked")
     else:
-        st.info("Staff Mode: Locked")
+        st.info("🔒 Staff Mode: Locked")
 
     routing_mode = st.radio("Routing Mode", ["Auto (Main Agent)", "Force Agent"], index=0)
     selected_agent = st.selectbox("Specialist Agent", SPECIALIST_AGENTS, index=0)
@@ -476,23 +491,4 @@ for idx, sample_q in enumerate(QUICK_QUESTIONS):
             submit_question(sample_q, routing_mode, selected_agent, staff_unlocked)
             st.rerun()
 
-# --- Ask Question Box + Button ---
-with st.form("ask_question_form", clear_on_submit=False):
-    typed_q = st.text_input(
-        "Apna sawaal likhein",
-        key="question_input",
-        placeholder="Admission, fees, syllabus, library, attendance, exams, transport, ya events poochein...",
-    )
-    btn_col1, btn_col2 = st.columns([2, 1])
-    with btn_col1:
-        ask_clicked = st.form_submit_button("Ask Question", type="primary", use_container_width=True)
-    with btn_col2:
-        clear_clicked = st.form_submit_button("Clear Chat", use_container_width=True)
-
-if clear_clicked:
-    st.session_state.messages = []
-    st.session_state.question_input = ""
-    st.rerun()
-for msg in st.session_state.messages:
-    with st.chat_message(msg["role"], avatar=msg.get("avatar")):
-        st.markdown(msg["content"])
+# --- Ask Question
