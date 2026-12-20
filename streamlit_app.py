@@ -72,7 +72,7 @@ ROLE_CONFIG = {
     "Main Agent": {
         "role": "Coordinate routing across all school departments and display the school identity.",
         "emoji": "🏫",
-        "keys": ["main_agent", "school_logo", "logo", "principal_main", "header"],
+        "keys": ["main_agent", "main", "school_logo", "logo", "principal_main", "header", "director_agent"],
     },
     "Admissions Agent": {
         "role": "Handle admissions, age eligibility, documents, forms, TC, and campus visits.",
@@ -130,18 +130,20 @@ def index_repo_images() -> dict[str, Path]:
 
 IMAGES = index_repo_images()
 
-def get_role_image(role_name: str) -> Path | None:
+def get_role_image(role_name: str, allow_any_fallback: bool = False) -> Path | None:
     cfg = ROLE_CONFIG.get(role_name, {})
     for key in cfg.get("keys", []):
         if key in IMAGES:
             return IMAGES[key]
+    if allow_any_fallback and IMAGES:
+        return next(iter(IMAGES.values()))
     return None
 
 def get_role_emoji(role_name: str) -> str:
     return ROLE_CONFIG.get(role_name, {}).get("emoji", "🏫")
 
-def render_role_badge(role_name: str, width: int = 110, caption: str | None = None):
-    img = get_role_image(role_name)
+def render_role_badge(role_name: str, width: int = 110, caption: str | None = None, allow_any_fallback: bool = False):
+    img = get_role_image(role_name, allow_any_fallback=allow_any_fallback)
     if img:
         st.image(str(img), width=width, caption=caption)
     else:
@@ -300,7 +302,7 @@ def submit_question(query_text: str, routing_mode: str, selected_agent: str, sta
     agent_name = (
         selected_agent if routing_mode == "Force Agent" else route_agent(cleaned, staff_unlocked)
     )
-    agent_img = get_role_image(agent_name)
+    agent_img = get_role_image(agent_name, allow_any_fallback=False)
     avatar_value = str(agent_img) if agent_img else get_role_emoji(agent_name)
 
     if agent_name == "Principal & Staff Agent" and not staff_unlocked:
@@ -354,16 +356,16 @@ with st.sidebar:
     selected_agent = st.selectbox("Specialist Agent", SPECIALIST_AGENTS, index=0)
 
     # Dropdown badalte hi turant usi Specialist Agent ki image/avatar dikhegi
-    render_role_badge(selected_agent, width=120, caption=f"Selected: {selected_agent}")
+    render_role_badge(selected_agent, width=120, caption=f"Selected: {selected_agent}", allow_any_fallback=False)
 
     st.divider()
     st.caption(f"Escalation Phone: {ESCALATION_PHONE}")
     st.caption(f"Escalation Email: {ESCALATION_EMAIL}")
 
-# --- Main Header (Always Main Agent Image Next to School Name) ---
+# --- Main Header (Main Agent Image Always Next to School Name) ---
 col_img, col_title = st.columns([1, 5], vertical_alignment="center")
 with col_img:
-    render_role_badge("Main Agent", width=110)
+    render_role_badge("Main Agent", width=115, allow_any_fallback=True)
 with col_title:
     st.title("Sultan Ul Uloom Public School — Multi-Agent AI")
     st.caption("Active Source: Sultan Ul Uloom Knowledge Base")
