@@ -72,7 +72,7 @@ ROLE_CONFIG = {
     "Main Agent": {
         "role": "Coordinate routing across all school departments and display the school identity.",
         "emoji": "🏫",
-        "keys": ["main_agent", "main", "school_logo", "logo", "principal_main", "header", "director_agent"],
+        "keys": ["1000279039", "main_agent", "multi_agent", "main", "school_logo", "logo", "header"],
     },
     "Admissions Agent": {
         "role": "Handle admissions, age eligibility, documents, forms, TC, and campus visits.",
@@ -355,7 +355,6 @@ with st.sidebar:
     routing_mode = st.radio("Routing Mode", ["Auto (Main Agent)", "Force Agent"], index=0)
     selected_agent = st.selectbox("Specialist Agent", SPECIALIST_AGENTS, index=0)
 
-    # Dropdown badalte hi turant usi Specialist Agent ki image/avatar dikhegi
     render_role_badge(selected_agent, width=120, caption=f"Selected: {selected_agent}", allow_any_fallback=False)
 
     st.divider()
