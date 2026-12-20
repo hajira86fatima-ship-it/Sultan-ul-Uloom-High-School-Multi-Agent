@@ -39,7 +39,54 @@ SEARCH_DIRS = [
     BASE_DIR / "Sultan_ul_Uloom_High_School_Multi_Agent" / "data",
 ]
 
-# --- Auto-Load Images / Avatars from Repo ---
+# --- Strict Role -> Image Keys -> Emoji Fallback ---
+ROLE_CONFIG = {
+    "Main Agent": {
+        "role": "Coordinate routing across all school departments and display the school identity.",
+        "emoji": "🏫",
+        "keys": ["main_agent", "school_logo", "logo", "principal_main", "header"],
+    },
+    "Admissions Agent": {
+        "role": "Handle admissions, age eligibility, documents, forms, and campus visits.",
+        "emoji": "🎓",
+        "keys": ["admissions_agent", "admission_agent", "admissions", "admission"],
+    },
+    "Fees & Accounts Agent": {
+        "role": "Handle tuition fees, fee schedules, concessions, and payment rules.",
+        "emoji": "💳",
+        "keys": ["fees_agent", "accounts_agent", "finance_agent", "fees", "accounts"],
+    },
+    "Academics & Syllabus Agent": {
+        "role": "Handle classes, subjects, timetables, exams, and homework rules.",
+        "emoji": "📚",
+        "keys": ["academic_agent", "academics_agent", "syllabus_agent", "academics", "exam_agent"],
+    },
+    "Library & Attendance Agent": {
+        "role": "Handle library timings, book issues, attendance policies, and leave.",
+        "emoji": "📖",
+        "keys": ["library_agent", "attendance_agent", "library", "attendance"],
+    },
+    "Transport & Events Agent": {
+        "role": "Handle school buses, routes, timings, holidays, and school events.",
+        "emoji": "🚌",
+        "keys": ["transport_agent", "events_agent", "transport", "events"],
+    },
+    "Principal & Staff Agent": {
+        "role": "Handle internal circulars, staff policies, and administrative notices (PIN-protected).",
+        "emoji": "👔",
+        "keys": ["principal_agent", "staff_agent", "admin_agent", "principal", "staff"],
+    },
+}
+
+SPECIALIST_AGENTS = [k for k in ROLE_CONFIG.keys() if k != "Main Agent"]
+
+QUICK_QUESTIONS = [
+    "Admission age eligibility aur required documents kya hain?",
+    "Class-wise tuition fees aur payment schedule bataiye.",
+    "Exam timetable, syllabus aur library timings kya hain?",
+    "School bus routes aur staff circular ki detail bataiye.",
+]
+
 @st.cache_data(show_spinner=False)
 def index_repo_images() -> dict[str, Path]:
     found: dict[str, Path] = {}
@@ -54,22 +101,28 @@ def index_repo_images() -> dict[str, Path]:
 
 IMAGES = index_repo_images()
 
-def resolve_agent_image(agent_name: str) -> Path | None:
-    slug_map = {
-        "Admissions Agent": ["admissions_agent", "admissions", "main_agent", "school_logo", "logo"],
-        "Fees & Accounts Agent": ["fees_agent", "accounts_agent", "fees", "finance_agent"],
-        "Academics & Syllabus Agent": ["academic_agent", "academics_agent", "syllabus_agent", "academics"],
-        "Library & Attendance Agent": ["library_agent", "attendance_agent", "library"],
-        "Transport & Events Agent": ["transport_agent", "events_agent", "transport"],
-        "Principal & Staff Agent": ["principal_agent", "staff_agent", "principal"],
-    }
-    for key in slug_map.get(agent_name, []):
+def get_role_image(role_name: str) -> Path | None:
+    cfg = ROLE_CONFIG.get(role_name, {})
+    for key in cfg.get("keys", []):
         if key in IMAGES:
             return IMAGES[key]
-    for fallback_key in ["school_logo", "logo", "main_agent", "banner", "header"]:
-        if fallback_key in IMAGES:
-            return IMAGES[fallback_key]
-    return next(iter(IMAGES.values()), None)
+    return None
+
+def get_role_emoji(role_name: str) -> str:
+    return ROLE_CONFIG.get(role_name, {}).get("emoji", "🏫")
+
+def render_role_badge(role_name: str, width: int = 110, caption: str | None = None):
+    img = get_role_image(role_name)
+    if img:
+        st.image(str(img), width=width, caption=caption)
+    else:
+        st.markdown(
+            f"<div style='font-size:{max(36, width // 2)}px;line-height:1.1;text-align:center;'>"
+            f"{get_role_emoji(role_name)}</div>",
+            unsafe_allow_html=True,
+        )
+        if caption:
+            st.caption(caption)
 
 # --- Auto-Load Knowledge Base from Repo (NO UI Uploader) ---
 @st.cache_data(show_spinner=False)
@@ -117,16 +170,6 @@ def load_school_knowledge_base() -> tuple[str, str]:
 
 KB_TEXT, KB_LABEL = load_school_knowledge_base()
 
-# --- Specialist Agents ---
-AGENTS = {
-    "Admissions Agent": "Handle admissions, age eligibility, documents, forms, and campus visits.",
-    "Fees & Accounts Agent": "Handle tuition fees, fee schedules, concessions, and payment rules.",
-    "Academics & Syllabus Agent": "Handle classes, subjects, timetables, exams, and homework rules.",
-    "Library & Attendance Agent": "Handle library timings, book issues, attendance policies, and leave.",
-    "Transport & Events Agent": "Handle school buses, routes, timings, holidays, and school events.",
-    "Principal & Staff Agent": "Handle internal circulars, staff policies, and administrative notices (PIN-protected).",
-}
-
 def route_agent(query: str, staff_unlocked: bool) -> str:
     q = query.lower()
     if any(w in q for w in ["circular", "staff", "principal", "internal", "memo", "faculty"]):
@@ -165,15 +208,56 @@ def generate_answer(prompt_text: str) -> str:
         f"Please contact school office: Phone {ESCALATION_PHONE} | Email {ESCALATION_EMAIL}"
     )
 
-# --- Sidebar (NO Uploader) ---
-with st.sidebar:
-    logo_img = resolve_agent_image("Admissions Agent")
-    if logo_img:
-        st.image(str(logo_img), width=140)
+def submit_question(query_text: str, routing_mode: str, selected_agent: str, staff_unlocked: bool):
+    cleaned = (query_text or "").strip()
+    if not cleaned:
+        st.warning("Pehle koi sawaal likhein ya upar diye gaye topic button par click karein.")
+        return
 
+    st.session_state.messages.append({"role": "user", "content": cleaned, "avatar": None})
+
+    agent_name = (
+        selected_agent if routing_mode == "Force Agent" else route_agent(cleaned, staff_unlocked)
+    )
+    agent_img = get_role_image(agent_name)
+    avatar_value = str(agent_img) if agent_img else get_role_emoji(agent_name)
+
+    if agent_name == "Principal & Staff Agent" and not staff_unlocked:
+        reply = (
+            "🔒 **Principal & Staff Agent** PIN-protected hai. Sidebar mein valid Staff PIN daal kar unlock karein.\n\n"
+            f"Direct contact: {ESCALATION_PHONE} | {ESCALATION_EMAIL}"
+        )
+    else:
+        role_desc = ROLE_CONFIG[agent_name]["role"]
+        system_prompt = (
+            f"You are the {agent_name} for Sultan Ul Uloom High School. "
+            f"Role: {role_desc}\n"
+            "Answer strictly using the school knowledge base below. "
+            "If exact information is missing, say clearly it is not in the provided records and share "
+            f"escalation contact: Phone {ESCALATION_PHONE}, Email {ESCALATION_EMAIL}.\n\n"
+            f"KNOWLEDGE BASE:\n{KB_TEXT}\n\n"
+            f"QUESTION: {cleaned}"
+        )
+        with st.spinner(f"{agent_name} jawab taiyar kar raha hai..."):
+            reply = generate_answer(system_prompt)
+
+    formatted_reply = f"**[{agent_name}]**\n\n{reply}"
+    st.session_state.messages.append({
+        "role": "assistant",
+        "content": formatted_reply,
+        "avatar": avatar_value,
+    })
+
+# --- Session State ---
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+if "question_input" not in st.session_state:
+    st.session_state.question_input = ""
+
+# --- Sidebar (NO Uploader, Live Dropdown Avatar) ---
+with st.sidebar:
     st.markdown("### 🏫 School AI Controls")
     st.caption(f"Knowledge Base: **{KB_LABEL}**")
-    st.caption(f"Images Loaded: **{len(IMAGES)}**")
 
     pin_input = st.text_input("Principal / Staff PIN", type="password", placeholder="Enter PIN")
     staff_unlocked = bool(pin_input and pin_input == STAFF_PIN)
@@ -183,84 +267,55 @@ with st.sidebar:
         st.info("Staff Mode: Locked")
 
     routing_mode = st.radio("Routing Mode", ["Auto (Main Agent)", "Force Agent"], index=0)
-    selected_agent = st.selectbox("Specialist Agent", list(AGENTS.keys()), index=0)
+    selected_agent = st.selectbox("Specialist Agent", SPECIALIST_AGENTS, index=0)
 
-    active_preview_img = resolve_agent_image(
-        selected_agent if routing_mode == "Force Agent" else "Admissions Agent"
-    )
-    if active_preview_img:
-        st.image(str(active_preview_img), caption="Agent Avatar", width=120)
+    render_role_badge(selected_agent, width=120, caption=f"Selected: {selected_agent}")
 
     st.divider()
     st.caption(f"Escalation Phone: {ESCALATION_PHONE}")
     st.caption(f"Escalation Email: {ESCALATION_EMAIL}")
 
-# --- Main Header (With Image) ---
+# --- Main Header (Always Main Agent Image Next to School Name) ---
 col_img, col_title = st.columns([1, 5], vertical_alignment="center")
 with col_img:
-    header_img = resolve_agent_image("Admissions Agent")
-    if header_img:
-        st.image(str(header_img), width=110)
-    else:
-        st.markdown("## 🏫")
+    render_role_badge("Main Agent", width=110)
 with col_title:
     st.title("Sultan Ul Uloom High School — Multi-Agent AI")
     st.caption(f"Active Source: {KB_LABEL}")
 
-# --- Gallery Strip (Show All Repo Images If Present) ---
-if IMAGES:
-    with st.expander("Agent & School Gallery", expanded=False):
-        img_items = list(IMAGES.items())
-        cols = st.columns(min(4, len(img_items)))
-        for idx, (name, path) in enumerate(img_items):
-            with cols[idx % len(cols)]:
-                st.image(str(path), caption=name, use_container_width=True)
+# --- Quick Question Chips ---
+st.markdown("**Quick Topics:**")
+chip_cols = st.columns(2)
+for idx, sample_q in enumerate(QUICK_QUESTIONS):
+    with chip_cols[idx % 2]:
+        if st.button(sample_q, key=f"quick_q_{idx}", use_container_width=True):
+            st.session_state.question_input = sample_q
+            submit_question(sample_q, routing_mode, selected_agent, staff_unlocked)
+            st.rerun()
+
+# --- Ask Question Box + Button ---
+with st.form("ask_question_form", clear_on_submit=False):
+    typed_q = st.text_input(
+        "Apna sawaal likhein",
+        key="question_input",
+        placeholder="Admission, fees, syllabus, library, attendance, exams, transport, ya events poochein...",
+    )
+    btn_col1, btn_col2 = st.columns([2, 1])
+    with btn_col1:
+        ask_clicked = st.form_submit_button("Ask Question", type="primary", use_container_width=True)
+    with btn_col2:
+        clear_clicked = st.form_submit_button("Clear Chat", use_container_width=True)
+
+if clear_clicked:
+    st.session_state.messages = []
+    st.session_state.question_input = ""
+    st.rerun()
+
+if ask_clicked:
+    submit_question(typed_q, routing_mode, selected_agent, staff_unlocked)
+    st.rerun()
 
 # --- Chat History ---
-if "messages" not in st.session_state:
-    st.session_state.messages = []
-
 for msg in st.session_state.messages:
-    avatar_path = msg.get("avatar")
-    with st.chat_message(msg["role"], avatar=avatar_path if avatar_path else None):
+    with st.chat_message(msg["role"], avatar=msg.get("avatar")):
         st.markdown(msg["content"])
-
-user_query = st.chat_input("Admission, fees, syllabus, library, attendance, exams, transport, ya events poochein...")
-
-if user_query:
-    st.session_state.messages.append({"role": "user", "content": user_query, "avatar": None})
-    with st.chat_message("user"):
-        st.markdown(user_query)
-
-    agent_name = (
-        selected_agent if routing_mode == "Force Agent" else route_agent(user_query, staff_unlocked)
-    )
-    agent_img = resolve_agent_image(agent_name)
-    avatar_str = str(agent_img) if agent_img else "🏫"
-
-    if agent_name == "Principal & Staff Agent" and not staff_unlocked:
-        reply = (
-            "🔒 **Principal & Staff Agent** PIN-protected hai. Sidebar mein valid Staff PIN daal kar unlock karein.\n\n"
-            f"Direct contact: {ESCALATION_PHONE} | {ESCALATION_EMAIL}"
-        )
-    else:
-        system_prompt = (
-            f"You are the {agent_name} for Sultan Ul Uloom High School. "
-            f"Role: {AGENTS[agent_name]}\n"
-            "Answer strictly using the school knowledge base below. "
-            "If exact information is missing, say clearly it is not in the provided records and share "
-            f"escalation contact: Phone {ESCALATION_PHONE}, Email {ESCALATION_EMAIL}.\n\n"
-            f"KNOWLEDGE BASE:\n{KB_TEXT}\n\n"
-            f"QUESTION: {user_query}"
-        )
-        with st.spinner(f"{agent_name} jawab taiyar kar raha hai..."):
-            reply = generate_answer(system_prompt)
-
-    formatted_reply = f"**[{agent_name}]**\n\n{reply}"
-    st.session_state.messages.append({
-        "role": "assistant",
-        "content": formatted_reply,
-        "avatar": avatar_str,
-    })
-    with st.chat_message("assistant", avatar=avatar_str):
-        st.markdown(formatted_reply)
