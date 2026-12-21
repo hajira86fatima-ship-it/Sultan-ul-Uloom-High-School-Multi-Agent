@@ -432,4 +432,4 @@ st.markdown("</div>", unsafe_allow_html=True)
 # --- Fee Structure & PDF Coverage Panel ---
 with st.expander("💳 Fee Structure (2026-2027) & Loaded Files", expanded=False):
     st.info("Admissions begin in **March** (not June).")
-    st.dataframe(FEE_STRUCTURE_ROWS, use_container_width=True, hide_
+    st.dataframe(FEE_STRUCTURE_ROWS, use_container_width=True, hide_index=True)
