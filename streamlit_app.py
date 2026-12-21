@@ -444,4 +444,4 @@ with wa_col1:
     st.markdown("**WhatsApp Inquiry Message (English):**")
     st.write(default_wa_msg)
 with wa_col2:
-    st.markdown(f'<a class="whatsapp-btn" href="{wa_url}" target="_blank"
+    st.markdown(f'<a class="whatsapp-btn" href="{wa_url}" target="_blank">💬 Open WhatsApp</a>', unsafe_allow_html=True)
