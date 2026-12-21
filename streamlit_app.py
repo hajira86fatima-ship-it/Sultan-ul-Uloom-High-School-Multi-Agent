@@ -158,4 +158,4 @@ FEE_STRUCTURE_ROWS = [
 
 def build_fee_text(rows: list[dict]) -> str:
     lines = [
-        "Sultan Ul Uloom Public School -
+        "Sultan Ul Uloom Public School - Syed Ali Chabutra, Hyd. (Fee Structure 2026-2027):",
